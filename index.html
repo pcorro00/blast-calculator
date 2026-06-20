@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174d3b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <title>폭압 계산 워크시트</title>
+  <style>
+    :root {
+      font-family: "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+      color: #1c2622;
+      background: #edf1ee;
+      font-variant-numeric: tabular-nums;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      min-height: 58px; padding: 10px max(16px, calc((100% - 1180px) / 2));
+      color: #fff; background: #174d3b; border-bottom: 3px solid #d6a93b;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .mark {
+      display: grid; place-items: center; width: 34px; height: 34px;
+      border: 1px solid #8db3a5; border-radius: 6px; font-weight: 800;
+    }
+    h1 { margin: 0; font-size: 18px; letter-spacing: 0; }
+    .top-actions { display: flex; gap: 8px; }
+    .btn {
+      min-height: 36px; padding: 7px 13px; border: 1px solid #bfc9c3;
+      border-radius: 6px; color: #24332d; background: #fff; font-weight: 700;
+    }
+    .btn:hover { background: #f2f6f3; }
+    .btn-primary { color: #fff; background: #26775b; border-color: #26775b; }
+    .btn-primary:hover { background: #1d674d; }
+    .btn-ghost { color: #fff; background: transparent; border-color: #8db3a5; }
+    .btn-danger { color: #a53d37; background: #fff; border-color: #deb9b5; }
+    main { max-width: 1180px; margin: 0 auto; padding: 22px 16px 48px; }
+    .section {
+      margin-bottom: 16px; overflow: hidden; background: #fff;
+      border: 1px solid #cbd4cf; border-radius: 8px;
+    }
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      min-height: 52px; padding: 10px 14px; background: #f7f9f7; border-bottom: 1px solid #d9dfdb;
+    }
+    h2 { margin: 0; font-size: 16px; }
+    .muted { color: #617069; font-size: 12px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid #e3e8e5; text-align: left; vertical-align: middle; }
+    th { color: #52615a; background: #fbfcfb; font-size: 12px; font-weight: 800; white-space: nowrap; }
+    td { font-size: 13px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    input, select {
+      width: 100%; min-height: 38px; padding: 7px 9px;
+      color: #1c2622; background: #fff; border: 1px solid #b9c5be; border-radius: 5px;
+    }
+    input:focus, select:focus { outline: 3px solid #cce6dc; border-color: #26775b; }
+    input:disabled { color: #8a958f; background: #e9eeeb; }
+    .type-cell { min-width: 164px; }
+    .input-cell { min-width: 190px; }
+    .re-cell { min-width: 84px; }
+    .formula { min-width: 148px; color: #3c4d46; font-weight: 650; white-space: nowrap; }
+    .number { text-align: right; white-space: nowrap; font-weight: 750; }
+    .input-line { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 7px; }
+    .input-line + .input-line { margin-top: 6px; }
+    .unit { min-width: 28px; color: #596860; font-weight: 700; }
+    .remove { width: 34px; height: 34px; padding: 0; border-radius: 5px; }
+    .summary-grid { display: grid; grid-template-columns: repeat(5, 1fr); }
+    .metric { min-width: 0; padding: 16px; border-right: 1px solid #e0e5e2; }
+    .metric:last-child { border-right: 0; }
+    .metric-label { display: block; min-height: 34px; margin-bottom: 8px; color: #627169; font-size: 12px; font-weight: 750; }
+    .metric-value { display: block; color: #174d3b; font-size: 22px; font-weight: 850; white-space: nowrap; }
+    .metric-value small { font-size: 12px; color: #627169; }
+    .formula-strip { padding: 10px 16px; color: #4e5d56; background: #f6f8f6; border-top: 1px solid #e0e5e2; font-size: 12px; }
+    .results-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 16px; }
+    .pressure-table th:nth-child(n+2), .pressure-table td:nth-child(n+2) { text-align: right; }
+    .fragment-row td { color: #93412e; background: #fff9f5; font-weight: 800; }
+    .interior-body { padding: 16px; }
+    .toggle-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-weight: 800; }
+    .toggle-row input { width: 19px; height: 19px; min-height: auto; accent-color: #26775b; }
+    .field { margin-bottom: 15px; }
+    .field label { display: block; margin-bottom: 6px; color: #52615a; font-size: 12px; font-weight: 800; }
+    .interior-result { padding: 16px; background: #edf6f2; border-left: 4px solid #26775b; border-radius: 4px; }
+    .interior-result span { display: block; color: #617069; font-size: 12px; }
+    .interior-result strong { display: block; margin-top: 4px; color: #174d3b; font-size: 28px; }
+    .empty-result { color: #7f8a84 !important; }
+    .notice { margin: 0; padding: 12px 14px; color: #5f5140; background: #fff9e9; border: 1px solid #e6d5a4; border-radius: 6px; font-size: 12px; }
+    @media (max-width: 860px) {
+      .summary-grid { grid-template-columns: repeat(2, 1fr); }
+      .metric { border-bottom: 1px solid #e0e5e2; }
+      .metric:last-child { grid-column: 1 / -1; }
+      .results-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .topbar { align-items: flex-start; }
+      .mark { display: none; }
+      .top-actions .btn:first-child { display: none; }
+      main { padding: 14px 10px 36px; }
+      .section-head { align-items: flex-start; }
+      .summary-grid { grid-template-columns: 1fr 1fr; }
+      .metric { padding: 13px 11px; }
+      .metric-value { font-size: 18px; }
+      h1 { font-size: 16px; }
+    }
+    @media print {
+      :root { background: #fff; }
+      .topbar { position: static; color: #111; background: #fff; border: 0; padding: 0 0 12px; }
+      .top-actions, .add-button, .remove-col, .notice { display: none !important; }
+      main { max-width: none; padding: 0; }
+      .section { break-inside: avoid; }
+      .results-grid { grid-template-columns: 1.2fr .8fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="mark">W</div><h1>폭압 계산 워크시트</h1></div>
+    <div class="top-actions">
+      <button class="btn btn-ghost" id="printButton" type="button">인쇄</button>
+      <button class="btn btn-ghost" id="resetButton" type="button">초기화</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="section">
+      <div class="section-head">
+        <div><h2>에너지원</h2><span class="muted">종류와 사용량, 위력계수(RE)를 입력하세요.</span></div>
+        <button class="btn btn-primary add-button" id="addButton" type="button">+ 에너지원 추가</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>에너지원 종류</th><th>사용량</th><th>산출식</th><th>실제 중량</th><th>실제 grain</th><th>RE</th><th>TNT grain</th><th class="remove-col"></th>
+          </tr></thead>
+          <tbody id="sourceRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>중량 환산</h2><span class="muted">1 g = 15.43 grain · 7,000 grain = 1 lb</span></div>
+      <div class="summary-grid">
+        <div class="metric"><span class="metric-label">실제 총중량</span><strong class="metric-value" id="actualGrain">0.00 <small>grain</small></strong></div>
+        <div class="metric"><span class="metric-label">TNT 기준 총중량</span><strong class="metric-value" id="tntGrain">0.00 <small>grain</small></strong></div>
+        <div class="metric"><span class="metric-label">LBS (실제량)</span><strong class="metric-value" id="actualLb">0.000 <small>lb</small></strong></div>
+        <div class="metric"><span class="metric-label">LBS (TNT)</span><strong class="metric-value" id="tntLb">0.000 <small>lb</small></strong></div>
+        <div class="metric"><span class="metric-label">거리 계산값 W = ∛LBS(TNT)</span><strong class="metric-value" id="distanceW">0.000</strong></div>
+      </div>
+      <div class="formula-strip" id="weightFormula">에너지원 사용량을 입력하면 계산식이 표시됩니다.</div>
+    </section>
+
+    <div class="results-grid">
+      <section class="section">
+        <div class="section-head"><h2>거리별 폭압</h2><span class="muted">D = K × W</span></div>
+        <div class="table-wrap">
+          <table class="pressure-table">
+            <thead><tr><th>기준</th><th>배수 K</th><th>거리 (ft)</th><th>거리 (m)</th></tr></thead>
+            <tbody id="distanceRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>격실(건물) 내부폭압</h2></div>
+        <div class="interior-body">
+          <label class="toggle-row"><input type="checkbox" id="interiorEnabled"> 내부폭파 계산</label>
+          <div class="field">
+            <label for="roomArea">격실 평수 (V)</label>
+            <div class="input-line"><input type="number" id="roomArea" min="0" step="0.01" inputmode="decimal" disabled><span class="unit">평</span></div>
+          </div>
+          <div class="formula-strip" style="border:1px solid #e0e5e2; margin-bottom:14px">P = 2410 × (LBS(TNT) ÷ V)<sup>0.72</sup></div>
+          <div class="interior-result">
+            <span>계산된 내부폭압</span>
+            <strong class="empty-result" id="interiorPressure">비활성</strong>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <p class="notice">입력값과 지정된 산식에 따른 계산 결과입니다. 현장 적용 전 승인된 절차와 원자료를 기준으로 다시 확인하세요.</p>
+  </main>
+
+  <script>
+    const GRAINS_PER_GRAM = 15.43;
+    const GRAINS_PER_LB = 7000;
+    const FEET_TO_METERS = 0.3048;
+    const presets = {
+      cord5: { label: "도폭선 5 g/m", kind: "cord", factor: 0.05 },
+      cord10: { label: "도폭선 10 g/m", kind: "cord", factor: 0.10 },
+      cord20: { label: "도폭선 20 g/m", kind: "cord", factor: 0.20 },
+      detonator: { label: "뇌관", kind: "detonator" },
+      custom: { label: "사용자 지정", kind: "custom" }
+    };
+    const distances = [
+      ["10 PSI", 10], ["9 PSI", 11], ["8 PSI", 12], ["7 PSI", 13],
+      ["6 PSI", 14], ["5 PSI", 15], ["4 PSI", 18], ["3 PSI", 20],
+      ["2 PSI", 30], ["1 PSI", 45], ["0.5 PSI", 75], ["파편위험지역", 328]
+    ];
+    let nextId = 3;
+    let sources = [
+      { id: 1, type: "cord10", amount: 165, re: 1.66, mode: "mass", unitWeight: 0.5, customMode: "mass", customDensity: 10 },
+      { id: 2, type: "detonator", amount: 1, re: 1.66, mode: "mass", unitWeight: 0.5, customMode: "mass", customDensity: 10 }
+    ];
+
+    const $ = (selector) => document.querySelector(selector);
+    const round = (value, places) => {
+      const power = Math.pow(10, places);
+      return Math.round((value + Number.EPSILON) * power) / power;
+    };
+    const fmt = (value, places) => Number.isFinite(value) ? value.toFixed(places) : (0).toFixed(places);
+    const numeric = (value) => {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    };
+
+    function options(selected) {
+      return Object.entries(presets).map(([value, item]) =>
+        '<option value="' + value + '"' + (selected === value ? ' selected' : '') + '>' + item.label + '</option>'
+      ).join('');
+    }
+
+    function getSourceResult(source) {
+      const preset = presets[source.type];
+      const amount = numeric(source.amount);
+      let grams = 0;
+      let formula = "-";
+      if (preset.kind === "cord") {
+        grams = amount * preset.factor;
+        formula = fmt(amount, 2) + " cm × " + preset.factor.toFixed(2) + " = " + fmt(grams, 2) + " g";
+      } else if (preset.kind === "detonator" && source.mode === "count") {
+        grams = amount * numeric(source.unitWeight);
+        formula = fmt(amount, 0) + "개 × " + fmt(numeric(source.unitWeight), 2) + " g = " + fmt(grams, 2) + " g";
+      } else if (preset.kind === "custom" && source.customMode === "linear") {
+        grams = amount * numeric(source.customDensity) / 100;
+        formula = fmt(amount, 2) + " cm × " + fmt(numeric(source.customDensity) / 100, 3) + " = " + fmt(grams, 2) + " g";
+      } else {
+        grams = amount;
+        formula = fmt(amount, 2) + " g";
+      }
+      const actualGrain = round(grams * GRAINS_PER_GRAM, 2);
+      const tntGrain = round(actualGrain * numeric(source.re), 2);
+      return { grams, formula, actualGrain, tntGrain };
+    }
+
+    function inputMarkup(source) {
+      const preset = presets[source.type];
+      if (preset.kind === "cord") {
+        return '<div class="input-line"><input data-field="amount" type="number" min="0" step="0.01" inputmode="decimal" value="' + source.amount + '"><span class="unit">cm</span></div>';
+      }
+      if (preset.kind === "detonator") {
+        const mode = '<select data-field="mode"><option value="mass"' + (source.mode === 'mass' ? ' selected' : '') + '>총중량 입력</option><option value="count"' + (source.mode === 'count' ? ' selected' : '') + '>수량 × 개당 중량</option></select>';
+        if (source.mode === "count") {
+          return mode + '<div class="input-line"><input data-field="amount" type="number" min="0" step="1" value="' + source.amount + '"><span class="unit">개</span></div><div class="input-line"><input data-field="unitWeight" type="number" min="0" step="0.01" value="' + source.unitWeight + '"><span class="unit">g/개</span></div>';
+        }
+        return mode + '<div class="input-line"><input data-field="amount" type="number" min="0" step="0.01" inputmode="decimal" value="' + source.amount + '"><span class="unit">g</span></div>';
+      }
+      const customMode = '<select data-field="customMode"><option value="mass"' + (source.customMode === 'mass' ? ' selected' : '') + '>총중량 입력</option><option value="linear"' + (source.customMode === 'linear' ? ' selected' : '') + '>선밀도 × 길이</option></select>';
+      if (source.customMode === "linear") {
+        return customMode + '<div class="input-line"><input data-field="amount" type="number" min="0" step="0.01" value="' + source.amount + '"><span class="unit">cm</span></div><div class="input-line"><input data-field="customDensity" type="number" min="0" step="0.01" value="' + source.customDensity + '"><span class="unit">g/m</span></div>';
+      }
+      return customMode + '<div class="input-line"><input data-field="amount" type="number" min="0" step="0.01" value="' + source.amount + '"><span class="unit">g</span></div>';
+    }
+
+    function renderSources() {
+      $('#sourceRows').innerHTML = sources.map((source) => {
+        const result = getSourceResult(source);
+        return '<tr data-id="' + source.id + '">' +
+          '<td class="type-cell"><select data-field="type">' + options(source.type) + '</select></td>' +
+          '<td class="input-cell">' + inputMarkup(source) + '</td>' +
+          '<td class="formula">' + result.formula + '</td>' +
+          '<td class="number">' + fmt(result.grams, 2) + ' g</td>' +
+          '<td class="number">' + fmt(result.actualGrain, 2) + '</td>' +
+          '<td class="re-cell"><input data-field="re" type="number" min="0" step="0.01" inputmode="decimal" value="' + source.re + '"></td>' +
+          '<td class="number">' + fmt(result.tntGrain, 2) + '</td>' +
+          '<td class="remove-col"><button class="btn btn-danger remove" data-remove type="button" title="에너지원 삭제">×</button></td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function calculate() {
+      const totals = sources.reduce((sum, source) => {
+        const item = getSourceResult(source);
+        sum.actual += item.actualGrain;
+        sum.tnt += item.tntGrain;
+        return sum;
+      }, { actual: 0, tnt: 0 });
+      totals.actual = round(totals.actual, 2);
+      totals.tnt = round(totals.tnt, 2);
+      const actualLb = round(totals.actual / GRAINS_PER_LB, 3);
+      const tntLb = round(totals.tnt / GRAINS_PER_LB, 3);
+      const w = round(Math.cbrt(tntLb), 3);
+
+      $('#actualGrain').innerHTML = fmt(totals.actual, 2) + ' <small>grain</small>';
+      $('#tntGrain').innerHTML = fmt(totals.tnt, 2) + ' <small>grain</small>';
+      $('#actualLb').innerHTML = fmt(actualLb, 3) + ' <small>lb</small>';
+      $('#tntLb').innerHTML = fmt(tntLb, 3) + ' <small>lb</small>';
+      $('#distanceW').textContent = fmt(w, 3);
+      $('#weightFormula').textContent = fmt(totals.actual, 2) + ' ÷ 7,000 = ' + fmt(actualLb, 3) + ' lb (실제)  ·  ' + fmt(totals.tnt, 2) + ' ÷ 7,000 = ' + fmt(tntLb, 3) + ' lb (TNT)  ·  ∛' + fmt(tntLb, 3) + ' = ' + fmt(w, 3);
+
+      $('#distanceRows').innerHTML = distances.map(([label, multiplier]) => {
+        const feet = multiplier * w;
+        const meters = feet * FEET_TO_METERS;
+        const className = label === '파편위험지역' ? ' class="fragment-row"' : '';
+        return '<tr' + className + '><td>' + label + '</td><td>× ' + multiplier + '</td><td>' + fmt(feet, 2) + '</td><td>' + fmt(meters, 2) + '</td></tr>';
+      }).join('');
+
+      calculateInterior(tntLb);
+    }
+
+    function calculateInterior(tntLb) {
+      const enabled = $('#interiorEnabled').checked;
+      const area = numeric($('#roomArea').value);
+      $('#roomArea').disabled = !enabled;
+      const output = $('#interiorPressure');
+      if (!enabled) {
+        output.textContent = '비활성';
+        output.classList.add('empty-result');
+      } else if (area <= 0 || tntLb <= 0) {
+        output.textContent = '값을 입력하세요';
+        output.classList.add('empty-result');
+      } else {
+        const pressure = 2410 * Math.pow(tntLb / area, 0.72);
+        output.textContent = fmt(pressure, 2) + ' PSI';
+        output.classList.remove('empty-result');
+      }
+    }
+
+    function render() {
+      renderSources();
+      calculate();
+    }
+
+    $('#sourceRows').addEventListener('input', (event) => {
+      const row = event.target.closest('tr');
+      if (!row || !event.target.dataset.field) return;
+      const source = sources.find((item) => item.id === Number(row.dataset.id));
+      const field = event.target.dataset.field;
+      source[field] = ['type', 'mode', 'customMode'].includes(field) ? event.target.value : numeric(event.target.value);
+      if (event.type === 'change' || ['type', 'mode', 'customMode'].includes(field)) render();
+      else {
+        const result = getSourceResult(source);
+        const cells = row.querySelectorAll('td');
+        cells[2].textContent = result.formula;
+        cells[3].textContent = fmt(result.grams, 2) + ' g';
+        cells[4].textContent = fmt(result.actualGrain, 2);
+        cells[6].textContent = fmt(result.tntGrain, 2);
+        calculate();
+      }
+    });
+    $('#sourceRows').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-remove]');
+      if (!button) return;
+      const id = Number(button.closest('tr').dataset.id);
+      sources = sources.filter((item) => item.id !== id);
+      render();
+    });
+    $('#addButton').addEventListener('click', () => {
+      sources.push({ id: nextId++, type: 'cord5', amount: 0, re: 1, mode: 'mass', unitWeight: 0.5, customMode: 'mass', customDensity: 10 });
+      render();
+    });
+    $('#interiorEnabled').addEventListener('change', calculate);
+    $('#roomArea').addEventListener('input', calculate);
+    $('#printButton').addEventListener('click', () => window.print());
+    $('#resetButton').addEventListener('click', () => {
+      sources = [{ id: nextId++, type: 'cord10', amount: 0, re: 1, mode: 'mass', unitWeight: 0.5, customMode: 'mass', customDensity: 10 }];
+      $('#interiorEnabled').checked = false;
+      $('#roomArea').value = '';
+      render();
+    });
+
+    render();
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+  </script>
+</body>
+</html>
